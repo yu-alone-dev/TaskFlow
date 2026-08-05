@@ -1,0 +1,203 @@
+# Система управления задачами (TaskFlow)
+## 1. Общее описание
+   TaskFlow — это REST API сервис для управления задачами в команде. Позволяет создавать проекты, добавлять в них задачи, назначать исполнителей, отслеживать статусы и оставлять комментарии. Сервис должен быть многопользовательским, с системой ролей.
+
+## 2. Цель проекта
+Продемонстрировать навыки:
+- Проектирование REST API
+- Работа с реляционной БД (PostgreSQL)
+- Использование Spring Boot, Spring Data JPA, Spring Security
+- Документирование API (Swagger/OpenAPI)
+- Миграции БД (Liquibase/Flyway)
+- Контейнеризация (Docker)
+
+## 3. Функциональные требования
+### 3.1 Пользователи и аутентификация
+- Регистрация нового пользователя
+- JWT-аутентификация (access + refresh токены)
+- Три роли: ADMIN, MANAGER, USER
+- CRUD-операции управления пользователями (только для ADMIN)
+
+### 3.2 Проекты
+- Создание, редактирование, удаление проекта
+- Получение списка проектов с пагинацией и фильтрацией
+- Добавление/удаление участников проекта (MANAGER и выше)
+
+### 3.3 Задачи
+- Создание задачи с полями: заголовок, описание, приоритет, статус, срок выполнения
+- Обновление задачи, смена статуса по workflow: NEW → IN_PROGRESS → REVIEW → DONE
+- Назначение исполнителя
+- Комментирование задач
+- Получение задач с фильтрацией (по проекту, статусу, исполнителю) и пагинацией
+
+### 3.4 Отчёты
+- Количество задач по статусам в проекте
+- Нагрузка по исполнителям (количество задач в работе)
+
+## 4. Сущности и схема БД
+### 4.1 Таблицы:
+- users:
+  - id
+  - username
+  - email
+  - password_hash
+  - role
+  - created_at
+- projects:
+  - id
+  - name
+  - description
+  - owner_id
+  - created_at
+  - updated_at
+- project_members:
+  - project_id
+  - user_id
+  - joined_at
+- tasks:
+  - id
+  - title
+  - description
+  - status
+  - priority
+  - due_date
+  - project_id
+  - assignee_id
+  - reporter_id
+  - created_at
+  - updated_at
+- comments:
+  - id
+  - text
+  - task_id
+  - author_id
+  - created_at
+- refresh_tokens:
+  - id
+  - user_id
+  - token
+  - expiry_date
+
+### 4.2 Схема БД:
+```mermaid
+erDiagram
+    users {
+        int id PK
+        string username
+        string email
+        string password_hash
+        string role
+        datetime created_at
+    }
+
+    projects {
+        int id PK
+        string name
+        text description
+        int owner_id FK
+        datetime created_at
+        datetime updated_at
+    }
+
+    project_members {
+        int project_id FK
+        int user_id FK
+        datetime joined_at
+    }
+
+    tasks {
+        int id PK
+        string title
+        text description
+        string status
+        string priority
+        date due_date
+        int project_id FK
+        int assignee_id FK
+        int reporter_id FK
+        datetime created_at
+        datetime updated_at
+    }
+
+    comments {
+        int id PK
+        text text
+        int task_id FK
+        int author_id FK
+        datetime created_at
+    }
+
+    refresh_tokens {
+        int id PK
+        int user_id FK
+        string token
+        datetime expiry_date
+    }
+
+    users ||--o{ projects : "owns"
+    users ||--o{ project_members : "participates in"
+    projects ||--o{ project_members : "has members"
+    users ||--o{ tasks : "assigned to"
+    users ||--o{ tasks : "reported by"
+    projects ||--o{ tasks : "contains"
+    users ||--o{ comments : "writes"
+    tasks ||--o{ comments : "has"
+    users ||--o{ refresh_tokens : "has"
+```
+## 5. Технологический стек
+- Java 17+
+- Spring Boot 4.x (Web, Data JPA, Security, Validation)
+- PostgreSQL 15
+- Liquibase для миграций
+- JWT (jjwt библиотека)
+- MapStruct для маппинга DTO
+- Lombok
+- Swagger/OpenAPI 3 (springdoc-openapi)
+- Docker + docker-compose
+- JUnit 5 + Mockito + Testcontainers для тестов
+
+## 6. Требования к API
+- Версионирование (префикс /api/v1/)
+- Валидация входных данных
+- Обработка ошибок (глобальный ExceptionHandler)
+- Пагинация через Pageable
+- Документация через Swagger UI
+
+## 7. Нефункциональные требования
+- Покрытие тестами ≥ 60%
+- Логирование запросов
+- Конфигурация через application.yml с профилями (dev, prod)
+
+## 8. Дополнительные фичи (для усложнения)
+- Загрузка файлов-вложений к задачам (MinIO или локально)
+- Кэширование через Redis (для списка проектов)
+- Отправка email-уведомлений при назначении задачи (MailHog в dev-окружении)
+- Экспорт задач проекта в Excel/CSV
+- Rate limiting на эндпоинты аутентификации
+
+## 9. Структура проекта
+```text
+   src/
+   ├── main/
+   │   ├── java/com/taskflow/
+   │   │   ├── config/          # Security, Swagger, CORS конфиги
+   │   │   ├── controller/      # REST контроллеры
+   │   │   ├── dto/             # Request/Response DTO
+   │   │   ├── entity/          # JPA сущности
+   │   │   ├── exception/       # Кастомные исключения
+   │   │   ├── mapper/          # MapStruct мапперы
+   │   │   ├── repository/      # Spring Data репозитории
+   │   │   ├── security/        # JWT фильтр, UserDetails
+   │   │   └── service/         # Бизнес-логика
+   │   └── resources/
+   │       ├── db/changelog/    # Liquibase миграции
+   │       └── application.yml
+   └── test/
+   └── java/com/taskflow/   # Unit и интеграционные тесты
+```
+
+## 10. Docker-окружение
+docker-compose.yml включает:
+- PostgreSQL (порт 5432)
+- Приложение (порт 8080)
+- (опционально) Redis, MinIO, MailHog
