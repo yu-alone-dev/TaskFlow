@@ -1,4 +1,5 @@
 # Система управления задачами (TaskFlow)
+
 ## 1. Общее описание
    TaskFlow — это REST API сервис для управления задачами в команде. Позволяет создавать проекты, добавлять в них задачи, назначать исполнителей, отслеживать статусы и оставлять комментарии. Сервис должен быть многопользовательским, с системой ролей.
 
@@ -147,7 +148,7 @@ erDiagram
 ## 5. Технологический стек
 - Java 17+
 - Spring Boot 4.x (Web, Data JPA, Security, Validation)
-- PostgreSQL 15
+- PostgreSQL 16
 - Liquibase для миграций
 - JWT (jjwt библиотека)
 - MapStruct для маппинга DTO
@@ -201,3 +202,40 @@ docker-compose.yml включает:
 - PostgreSQL (порт 5432)
 - Приложение (порт 8080)
 - (опционально) Redis, MinIO, MailHog
+
+## 11. Использование
+### 11.1 Настройка Docker Compose и подключение к БД
+1. Скопируйте `.env.example` в `.env`
+```bash
+cp .env.example .env
+```
+2. Укажите свои `username` и `password` для PostgreSQL
+```env
+#.env
+POSTGRES_DB=taskflow
+POSTGRES_USER=your_username_here
+POSTGRES_PASSWORD=your_password_here
+```
+3. Поднимите базу данных
+```bash
+docker compose up -d
+```
+
+### 11.2 Настройка Профиля Spring и подключение к БД
+1. Скопируйте `application-dev.example.yaml` в `application-dev.yaml`
+```bash
+cp src/main/resources/application-dev.example.yaml src/main/resources/application-dev.yaml
+```
+2. Укажите те же `username` и `password` для PostgreSQL что и в `.env`
+```yaml
+#src/main/resources/application-dev.yaml
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/taskflow
+    username: your_username_here
+    password: your_password_here
+```
+3. Запустите с профилем `dev`
+```bash
+./gradlew bootRun --args='--spring.profiles.active=dev'
+```
