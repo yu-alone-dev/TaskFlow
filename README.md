@@ -239,3 +239,15 @@ spring:
 ```bash
 ./gradlew bootRun --args='--spring.profiles.active=dev'
 ```
+
+### 11.3 Настройка JWT
+1. Скопируйте `application-dev.example.yaml` в `application-dev.yaml` (если ещё не сделали)
+2. Укажите секретный ключ для JWT в `application-dev.yaml`
+```yaml
+jwt:
+  secret: your_jwt_secret_here_at_least_256_bits
+```
+3. Секретный ключ должен быть длиной не менее 256 бит (64 символа в hex). Можно сгенерировать командой
+```bash
+openssl rand -hex 32
+```
