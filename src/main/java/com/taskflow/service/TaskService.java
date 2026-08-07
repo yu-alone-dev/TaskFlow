@@ -3,8 +3,8 @@ package com.taskflow.service;
 import com.taskflow.entity.*;
 import com.taskflow.exception.BadRequestException;
 import com.taskflow.exception.ResourceNotFoundException;
-import com.taskflow.repository.TaskRepository;
 import com.taskflow.repository.ProjectRepository;
+import com.taskflow.repository.TaskRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,10 +63,6 @@ public class TaskService {
 
     public Task createTask(String title, String description, Task.TaskPriority priority,
                            Long projectId, Long assigneeId, Long reporterId) {
-        if (title == null || title.isBlank() || title.length() < 3 || title.length() > 200) {
-            throw BadRequestException.length("Task title", 3, 200);
-        }
-
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> ResourceNotFoundException.byId("Project", projectId));
 
@@ -104,9 +100,6 @@ public class TaskService {
         Task task = getTaskById(taskId, editorId);
 
         if (title != null) {
-            if (title.isBlank() || title.length() < 3 || title.length() > 200) {
-                throw BadRequestException.length("Task title", 3, 200);
-            }
             task.setTitle(title);
         }
         if (description != null) {

@@ -1,7 +1,6 @@
 package com.taskflow.service;
 
 import com.taskflow.entity.User;
-import com.taskflow.exception.BadRequestException;
 import com.taskflow.exception.ConflictException;
 import com.taskflow.exception.ResourceNotFoundException;
 import com.taskflow.repository.UserRepository;
@@ -20,18 +19,6 @@ public class UserService {
     // ==================== Публичный доступ ====================
 
     public User registerUser(String username, String email, String password) {
-        if (username == null || username.isBlank() || username.length() < 3 || username.length() > 50) {
-            throw BadRequestException.length("Username", 3, 50);
-        }
-        if (!username.matches("^[a-zA-Z0-9._-]+$")) {
-            throw BadRequestException.invalidFormat("Username", "letters, numbers, dots, underscores, hyphens");
-        }
-        if (email == null || !email.matches("^[\\w.-]+@[\\w.-]+\\.[a-zA-Z]{2,}$")) {
-            throw BadRequestException.invalidFormat("Email", "user@example.com");
-        }
-        if (password == null || password.length() < 6) {
-            throw BadRequestException.length("Password", 6, Integer.MAX_VALUE);
-        }
         if (userRepository.existsByUsername(username)) {
             throw ConflictException.alreadyExists("User", "username", username);
         }

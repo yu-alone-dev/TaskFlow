@@ -3,7 +3,6 @@ package com.taskflow.service;
 import com.taskflow.entity.Comment;
 import com.taskflow.entity.Task;
 import com.taskflow.entity.User;
-import com.taskflow.exception.BadRequestException;
 import com.taskflow.exception.ResourceNotFoundException;
 import com.taskflow.repository.CommentRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +24,6 @@ public class CommentService {
     // ==================== Доступно всем авторизованным ====================
 
     public Comment addComment(Long taskId, String text, Long authorId) {
-        if (text == null || text.isBlank()) {
-            throw BadRequestException.empty("Comment text");
-        }
-
         Task task = taskService.getTaskById(taskId, authorId);
         User author = userService.getUserById(authorId);
 

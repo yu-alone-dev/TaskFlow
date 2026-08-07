@@ -59,12 +59,6 @@ public class ProjectService {
     // ==================== MANAGER, ADMIN ====================
 
     public Project createProject(String name, String description, Long ownerId) {
-        if (name == null || name.isBlank() || name.length() < 3 || name.length() > 100) {
-            throw BadRequestException.length("Project name", 3, 100);
-        }
-        if (description != null && description.length() > 500) {
-            throw BadRequestException.length("Project description", 0, 500);
-        }
         if (projectRepository.existsByName(name)) {
             throw ConflictException.alreadyExists("Project", "name", name);
         }
@@ -91,20 +85,14 @@ public class ProjectService {
             throw BadRequestException.accessDenied("only owner or ADMIN can edit project");
         }
 
-        if (name != null) {
-            if (name.isBlank() || name.length() < 3 || name.length() > 100) {
-                throw BadRequestException.length("Project name", 3, 100);
-            }
-            if (!name.equals(project.getName()) && projectRepository.existsByName(name)) {
+        if (name != null && !name.equals(project.getName())) {
+            if (projectRepository.existsByName(name)) {
                 throw ConflictException.alreadyExists("Project", "name", name);
             }
             project.setName(name);
         }
 
         if (description != null) {
-            if (description.length() > 500) {
-                throw BadRequestException.length("Project description", 0, 500);
-            }
             project.setDescription(description);
         }
 
@@ -144,7 +132,6 @@ public class ProjectService {
         return projectRepository.findTop10ByOrderByUpdatedAtDesc();
     }
 
-    // Только для ADMIN: проекты конкретного пользователя
     public List<Project> getUserProjects(Long ownerId) {
         return projectRepository.findByOwnerId(ownerId);
     }

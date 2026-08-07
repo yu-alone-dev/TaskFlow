@@ -40,7 +40,6 @@ public class ProjectMemberService {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> ResourceNotFoundException.byId("Project", projectId));
 
-        // Проверка прав: владелец проекта или ADMIN
         if (!project.getOwner().getId().equals(requesterId) &&
                 userService.getUserById(requesterId).getRole() != User.Role.ADMIN) {
             throw BadRequestException.accessDenied("only project owner or ADMIN can add members");
@@ -64,12 +63,10 @@ public class ProjectMemberService {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> ResourceNotFoundException.byId("Project", projectId));
 
-        // Нельзя удалить владельца
         if (project.getOwner().getId().equals(userId)) {
             throw BadRequestException.accessDenied("cannot remove project owner");
         }
 
-        // Проверка прав
         if (!project.getOwner().getId().equals(requesterId) &&
                 userService.getUserById(requesterId).getRole() != User.Role.ADMIN) {
             throw BadRequestException.accessDenied("only project owner or ADMIN can remove members");
