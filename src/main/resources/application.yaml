@@ -5,3 +5,7 @@ spring:
     show-sql: true
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
+
+jwt:
+  access-token-expiration: 3600000
+  refresh-token-expiration: 2592000000
