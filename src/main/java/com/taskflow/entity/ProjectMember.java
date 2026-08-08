@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "project_members")
+@IdClass(ProjectMember.ProjectMemberId.class)
 @Getter
 @Setter
 @NoArgsConstructor
