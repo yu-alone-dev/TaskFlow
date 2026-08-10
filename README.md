@@ -203,8 +203,33 @@ docker-compose.yml включает:
 - Приложение (порт 8080)
 - (опционально) Redis, MinIO, MailHog
 
-## 11. Использование
-### 11.1 Настройка Docker Compose и подключение к БД
+## 11. Проектирование базы данных
+
+### 11.1 ACID
+
+Проект использует **PostgreSQL** — реляционную СУБД, обеспечивающую ACID-транзакции:
+
+| Свойство | Описание | Пример в проекте |
+|----------|----------|------------------|
+| **Atomicity** (Атомарность) | Транзакция выполняется целиком или не выполняется вообще | Создание задачи + назначение исполнителя — в одной транзакции (`@Transactional`) |
+| **Consistency** (Согласованность) | Транзакция переводит БД из одного согласованного состояния в другое | Внешние ключи (`REFERENCES`) гарантируют, что задача не может ссылаться на несуществующий проект |
+| **Isolation** (Изоляция) | Параллельные транзакции не мешают друг другу | Уровень изоляции PostgreSQL по умолчанию — `READ COMMITTED` |
+| **Durability** (Долговечность) | Зафиксированные данные сохраняются даже при сбое | Все изменения записываются в WAL (Write-Ahead Log) |
+
+### 11.2 Индексы
+
+| Таблица | Индекс | Тип | Обоснование |
+|---------|--------|-----|-------------|
+| `users` | `username` (UNIQUE) | B-tree | Поиск при логине — частая операция |
+| `users` | `email` (UNIQUE) | B-tree | Поиск при логине и проверка уникальности |
+| `projects` | `name` (UNIQUE) | B-tree | Проверка уникальности названия |
+| `tasks` | `project_id` (FK) | B-tree (автоматически) | Фильтрация задач по проекту |
+| `tasks` | `assignee_id` (FK) | B-tree (автоматически) | Фильтрация задач исполнителя |
+| `project_members` | `(project_id, user_id)` (PK) | B-tree (автоматически) | Проверка участия в проекте |
+| `refresh_tokens` | `token` (не уникальный) | Требуется B-tree | Поиск токена при refresh |
+
+## 12. Использование
+### 12.1 Настройка Docker Compose и подключение к БД
 1. Скопируйте `.env.example` в `.env`
 ```bash
 cp .env.example .env
@@ -221,7 +246,7 @@ POSTGRES_PASSWORD=your_password_here
 docker compose up -d
 ```
 
-### 11.2 Настройка Профиля Spring и подключение к БД
+### 12.2 Настройка Профиля Spring и подключение к БД
 1. Скопируйте `application-dev.example.yaml` в `application-dev.yaml`
 ```bash
 cp src/main/resources/application-dev.example.yaml src/main/resources/application-dev.yaml
@@ -240,7 +265,7 @@ spring:
 ./gradlew bootRun --args='--spring.profiles.active=dev'
 ```
 
-### 11.3 Настройка JWT
+### 12.3 Настройка JWT
 1. Скопируйте `application-dev.example.yaml` в `application-dev.yaml` (если ещё не сделали)
 2. Укажите секретный ключ для JWT в `application-dev.yaml`
 ```yaml

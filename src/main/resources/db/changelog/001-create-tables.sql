@@ -51,3 +51,5 @@ CREATE TABLE refresh_tokens (
     token TEXT NOT NULL,
     expiry_date TIMESTAMP NOT NULL
 );
+
+CREATE INDEX idx_refresh_tokens_token ON refresh_tokens(token);
